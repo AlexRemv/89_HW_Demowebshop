@@ -1,25 +1,30 @@
 from selenium.webdriver.remote.webdriver import WebDriver
-from selenium.webdriver.support import expected_conditions
+from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.wait import WebDriverWait
 
+
 class BasePage:
-    def __init__(self, driver:WebDriver):
-        self.driver =driver
-    def find(self,locator):
-        return self.driver.find_element(*locator)
-    def click(self,locator):
-        self.find(locator).click()
+    def __init__(self, driver: WebDriver, timeout: int = 10):
+        self.driver = driver
+        self.wait = WebDriverWait(driver, timeout)
 
-    def fill(self,locator,value):
-        self.find(locator).clear()
-        self.find(locator).send_keys(value)
+    def _wait_for_alert(self, timeout: int = 5):
+        return WebDriverWait(self.driver, timeout).until(EC.alert_is_present())
 
-    def get_alert_text(self):
-        alert = WebDriverWait(self.driver, 5).until(
-            expected_conditions.alert_is_present()
-        )
+    def find(self, locator):
+        return self.wait.until(EC.presence_of_element_located(locator))
 
-        return alert.text
+    def click(self, locator):
+        element = self.wait.until(EC.element_to_be_clickable(locator))
+        element.click()
+
+    def fill(self, locator, value):
+        element = self.wait.until(EC.visibility_of_element_located(locator))
+        element.clear()
+        element.send_keys(value)
+
+    def get_alert_text(self) -> str:
+        return self._wait_for_alert().text
 
     def accept_alert(self):
-        self.driver.switch_to.alert.accept()
+        self._wait_for_alert().accept()
