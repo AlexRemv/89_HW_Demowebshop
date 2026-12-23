@@ -1,5 +1,8 @@
+import logging
 from selenium.webdriver.common.by import By
 from pages.base_page import BasePage
+
+logger = logging.getLogger(__name__)
 
 class GiftCardPage(BasePage):
     CATEGORY_GIFT_CARDS = (
@@ -18,6 +21,7 @@ class GiftCardPage(BasePage):
         self.click(self.CATEGORY_GIFT_CARDS)
 
     def select_25_usd_gift_card(self):
+        logger.info(f"selected 25 usd gift card")
         self.click(self.SELECT_25_USD_GIFTCARD)
 
     def fill_recipient_name(self, name):

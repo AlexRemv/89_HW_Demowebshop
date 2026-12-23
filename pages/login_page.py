@@ -2,6 +2,10 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions
 from selenium.webdriver.support.wait import WebDriverWait
 from pages.base_page import BasePage
+import logging
+
+
+logger = logging.getLogger(__name__)
 
 class LoginPage(BasePage):
     LOGIN_NAV_LINK = (By.XPATH,"//a[normalize-space()='Log in']")
@@ -11,6 +15,7 @@ class LoginPage(BasePage):
     SIGN_OUT_BTN = (By.XPATH, "//a[normalize-space()='Log out']")
 
     def open_login_page(self):
+        logger.info(f"Opening Login Page")
         self.click(self.LOGIN_NAV_LINK)
 
     def fill_email(self,email):

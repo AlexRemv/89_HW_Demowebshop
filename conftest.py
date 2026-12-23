@@ -1,23 +1,67 @@
-from faker import Faker
+import re
+from datetime import datetime
+from pathlib import Path
 import pytest
+from faker import Faker
 from selenium import webdriver
+from selenium.webdriver.support.event_firing_webdriver import EventFiringWebDriver
 from pages.cart_page import CartPage
 from pages.gift_card_page import GiftCardPage
 from pages.login_page import LoginPage
+import logging
+from utils.logger_config import configure_logger
+from utils.selenium_listener import SeleniumEventListener
 
 VALID_EMAIL ="sanyabelto@gmail.com"
 VALID_PASSWORD = "qa89111"
 
-@pytest.fixture(scope="function")
+configure_logger()
+logger = logging.getLogger(__name__)
+SCREENSHOTS_DIR = Path(__file__).parent / "screenshots"
+
+@pytest.fixture(scope="module")
 def driver():
+    logger.info(f"start driver")
     driver = webdriver.Chrome()
     driver.maximize_window()
     driver.get("https://demowebshop.tricentis.com/")
-    yield driver
+    yield EventFiringWebDriver(driver,SeleniumEventListener())
+    logger.info(f"end driver")
     driver.quit()
 
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item,call):
+    outcome = yield
+    report = outcome.get_result()
+    setattr(item,"rep_"+ report.when,report)
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
+def save_screenshot_on_failure(request, driver):
+    yield
+
+    setup_report  = getattr(request.node , "rep_setUp", None)
+    call_report  = getattr(request.node , "rep_call", None)
+    failed = (setup_report and setup_report.failed ) or (call_report and call_report.failed)
+
+    if not failed:
+        return
+    SCREENSHOTS_DIR.mkdir(exist_ok=True)
+
+    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    safe_test_name = re.sub(r'[<>:"/\|?*"]', '_', request.node.name)
+
+    filename = f"{safe_test_name}_{timestamp}.png"
+
+    screenshot_path = SCREENSHOTS_DIR / filename
+
+    logger.error("Test failed: %s", request.node.nodeid)
+
+    if driver.save_screenshot(str(screenshot_path)):
+        logger.info(f"Screenshot saved: %s", screenshot_path)
+
+
+
+@pytest.fixture(scope="module")
 def authenticated_driver(driver):
     login_page = LoginPage(driver)
     login_page.open_login_page()
